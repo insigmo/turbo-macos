@@ -11,7 +11,7 @@ sized to the host's own CPU and RAM. Run in an elevated PowerShell with the VM p
 
 What it changes
   VM (.vmx):  vCPUs = physical cores - 2 (2..8) in one socket; memsize never lowered, raised to
-              half of host RAM if that is more (capped at host RAM - 4 GB); no .vmem file on disk
+              half of host RAM if that is more (capped at host RAM - 4 GB and 16 GB); no .vmem file
               (mainMem.useNamedFile); no memory trimming or page sharing; system disk SATA -> NVMe.
   Host:       Defender skips the VM folder and vmware-vmx.exe; High performance power plan;
               VMware keeps VM memory in RAM (prefvmx.minVmMemPct = 100).
@@ -130,8 +130,8 @@ $vcpu = [math]::Max(2, [math]::Min($cores - 2, 8))
 $curMem = [int](Get-VmxValue $lines 'memsize')
 $halfMB = [int]([math]::Floor($hostMB / 2 / 1024) * 1024)
 $capMB = [int]([math]::Floor(($hostMB - 4096) / 1024) * 1024)
-$mem = [math]::Min([math]::Max($curMem, $halfMB), [math]::Max($curMem, $capMB))
-$mem = [math]::Min($mem, 16384)
+# never lower the current size; raise it to half of host RAM, at most host RAM - 4 GB and 16 GB
+$mem = [math]::Max($curMem, [math]::Min([math]::Min($halfMB, $capMB), 16384))
 $sataDisk = Get-VmxValue $lines 'sata0:0.fileName'
 $doNvme = (-not $NoNvme) -and $sataDisk -and -not (Get-VmxValue $lines 'nvme0:0.fileName')
 
